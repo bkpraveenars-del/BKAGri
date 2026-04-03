@@ -1,0 +1,43 @@
+{
+  "name": "phenovista",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "14.2.5",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "@tanstack/react-query": "5.51.1",
+    "axios": "1.7.3",
+    "zustand": "4.5.4",
+    "react-hook-form": "7.52.1",
+    "@hookform/resolvers": "3.9.0",
+    "zod": "3.23.8",
+    "react-dropzone": "14.2.3",
+    "@radix-ui/react-dialog": "1.1.1",
+    "@radix-ui/react-tabs": "1.1.0",
+    "@radix-ui/react-toast": "1.2.1",
+    "@radix-ui/react-progress": "1.1.0",
+    "lucide-react": "0.408.0",
+    "date-fns": "3.6.0",
+    "clsx": "2.1.1",
+    "tailwind-merge": "2.4.0"
+  },
+  "devDependencies": {
+    "typescript": "5.5.3",
+    "@types/react": "18.3.3",
+    "@types/react-dom": "18.3.0",
+    "@types/node": "20.14.11",
+    "tailwindcss": "3.4.6",
+    "postcss": "8.4.40",
+    "autoprefixer": "10.4.19",
+    "@tailwindcss/typography": "0.5.14",
+    "@tailwindcss/forms": "0.5.7",
+    "eslint": "8.57.0",
+    "eslint-config-next": "14.2.5"
+  }
+}
