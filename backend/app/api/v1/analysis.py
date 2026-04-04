@@ -56,18 +56,20 @@ async def run_analysis(
 async def list_jobs(
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
+    limit: int | None = Query(None, ge=1, le=100),  # alias for per_page used by frontend
     status_filter: str | None = Query(None, alias="status"),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    effective_per_page = limit if limit is not None else per_page
     items, total = await get_user_jobs(
         db,
         user_id=current_user.id,
         page=page,
-        per_page=per_page,
+        per_page=effective_per_page,
         status_filter=status_filter,
     )
-    return JobListResponse(items=items, total=total, page=page, per_page=per_page)
+    return JobListResponse(items=items, total=total, page=page, per_page=effective_per_page)
 
 
 @router.get("/jobs/{job_id}", response_model=AnalysisJobResponse)

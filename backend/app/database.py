@@ -18,6 +18,9 @@ async_session_factory = async_sessionmaker(
     expire_on_commit=False,
 )
 
+# Alias used by Celery tasks
+AsyncSessionLocal = async_session_factory
+
 Base = declarative_base()
 
 

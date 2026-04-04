@@ -3,10 +3,12 @@ import json
 import logging
 import os
 from datetime import datetime, timezone
+from typing import Optional
 from uuid import UUID
 
 import pandas as pd
-from sqlalchemy import select
+from fastapi import HTTPException, status
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.analysis_job import AnalysisJob
@@ -178,6 +180,83 @@ async def execute_analysis(job_id: str, db: AsyncSession) -> None:
         job.error_message = str(exc)
         await db.commit()
         raise
+
+
+async def submit_analysis(
+    db: AsyncSession,
+    file_id: UUID,
+    user_id: UUID,
+    analysis_type: Optional[str] = None,
+) -> AnalysisJob:
+    """Create an AnalysisJob and dispatch the Celery task."""
+    from app.tasks.analysis_tasks import run_analysis_task
+
+    job = AnalysisJob(
+        file_id=file_id,
+        user_id=user_id,
+        analysis_type=analysis_type or "unknown",
+        status="queued",
+        progress_pct=0,
+    )
+    db.add(job)
+    await db.commit()
+    await db.refresh(job)
+
+    run_analysis_task.delay(str(job.id))
+    return job
+
+
+async def get_job(db: AsyncSession, job_id: UUID, user_id: UUID) -> AnalysisJob:
+    """Fetch a single job, verifying ownership."""
+    result = await db.execute(
+        select(AnalysisJob).where(
+            AnalysisJob.id == job_id,
+            AnalysisJob.user_id == user_id,
+        )
+    )
+    job = result.scalar_one_or_none()
+    if not job:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Job not found")
+    return job
+
+
+async def get_user_jobs(
+    db: AsyncSession,
+    user_id: UUID,
+    page: int = 1,
+    per_page: int = 20,
+    status_filter: Optional[str] = None,
+) -> tuple:
+    """Return paginated jobs for a user. Returns (items, total)."""
+    q = select(AnalysisJob).where(AnalysisJob.user_id == user_id)
+    if status_filter:
+        q = q.where(AnalysisJob.status == status_filter)
+
+    count_result = await db.execute(
+        select(func.count()).select_from(q.subquery())
+    )
+    total = count_result.scalar_one()
+
+    offset = (page - 1) * per_page
+    jobs_result = await db.execute(
+        q.order_by(AnalysisJob.created_at.desc()).limit(per_page).offset(offset)
+    )
+    jobs = jobs_result.scalars().all()
+    return jobs, total
+
+
+async def cancel_job(db: AsyncSession, job: AnalysisJob) -> AnalysisJob:
+    """Cancel a queued or running job (job already fetched by caller)."""
+    if job.status not in ("queued", "running"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Cannot cancel job with status '{job.status}'",
+        )
+    job.status = "failed"
+    job.error_message = "Cancelled by user"
+    await db.commit()
+    await db.refresh(job)
+    return job
 
 
 def _extract_recommendations(text: str) -> str:
