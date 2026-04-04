@@ -18,6 +18,7 @@ class AnalysisJobResponse(BaseModel):
     progress_pct: float
     error_message: str | None
     celery_task_id: str | None
+    original_name: str | None = None  # from linked UploadedFile
     started_at: datetime | None
     completed_at: datetime | None
     created_at: datetime

@@ -17,12 +17,17 @@ export default function UploadPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
 
+  // validation_errors is a dict: { errors: string[], warnings: string[], detected_type, ... }
+  const valErrors: string[] = result?.validation_errors?.errors ?? [];
+  const valWarnings: string[] = result?.validation_errors?.warnings ?? [];
+
   const handleFile = async (file: File) => {
     setFilename(file.name);
     reset();
     try {
       const res = await upload(file);
-      if (res?.validation_errors?.length > 0 || res?.valid === false) {
+      const errs: string[] = res?.validation_errors?.errors ?? [];
+      if (errs.length > 0 || res?.validation_status === "invalid") {
         setModalOpen(true);
       }
     } catch {
@@ -35,15 +40,15 @@ export default function UploadPage() {
     setAnalyzing(true);
     try {
       const res = await api.post(`/analysis/run/${result.id}`);
-      router.push(`/analysis/${res.data.job_id}`);
+      router.push(`/analysis/${res.data.job_id ?? res.data.id}`);
     } catch (e: any) {
       console.error("Failed to start analysis", e);
       setAnalyzing(false);
     }
   };
 
-  const isSuccess = status === "done" && result && !result.validation_errors?.length;
-  const isError = status === "error" || (result?.validation_errors?.length > 0);
+  const isSuccess = status === "done" && result && valErrors.length === 0 && result.validation_status !== "invalid";
+  const isError = status === "error" || valErrors.length > 0 || result?.validation_status === "invalid";
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
@@ -70,6 +75,9 @@ export default function UploadPage() {
                 <p className="text-sm text-green-700 mt-0.5">
                   Detected as: <span className="font-bold capitalize">{result.detected_type?.replace(/_/g, " ") ?? "Unknown"}</span>
                 </p>
+                {valWarnings.length > 0 && (
+                  <p className="text-xs text-amber-600 mt-1">{valWarnings.length} warning{valWarnings.length > 1 ? "s" : ""} — results may be approximate</p>
+                )}
               </div>
             </div>
             <Button variant="primary" loading={analyzing} onClick={runAnalysis}>
@@ -82,9 +90,9 @@ export default function UploadPage() {
       <FormatErrorModal
         open={modalOpen}
         onClose={() => { setModalOpen(false); reset(); }}
-        errors={result?.validation_errors ?? (error ? [error] : [])}
-        warnings={result?.validation_warnings ?? []}
-        suggestedType={result?.detected_type}
+        errors={valErrors.length > 0 ? valErrors : (error ? [error] : [])}
+        warnings={valWarnings}
+        suggestedType={result?.detected_type ?? result?.validation_errors?.suggested_template}
       />
 
       {/* Supported formats info */}

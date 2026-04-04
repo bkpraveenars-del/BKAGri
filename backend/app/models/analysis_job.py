@@ -42,8 +42,13 @@ class AnalysisJob(Base):
     )
 
     user = relationship("User", back_populates="analysis_jobs")
-    file = relationship("UploadedFile", back_populates="analysis_jobs")
+    file = relationship("UploadedFile", back_populates="analysis_jobs", lazy="selectin")
     result = relationship("Result", back_populates="job", uselist=False, cascade="all, delete-orphan")
+
+    @property
+    def original_name(self) -> str | None:
+        """Convenience accessor for the linked file's original filename."""
+        return self.file.original_name if self.file else None
 
     def __repr__(self) -> str:
         return f"<AnalysisJob {self.id} [{self.status}]>"

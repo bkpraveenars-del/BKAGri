@@ -20,11 +20,19 @@ export interface AnalysisResult {
   recommendations?: string;
 }
 
+export interface ValidationErrors {
+  errors: string[];
+  warnings: string[];
+  detected_type?: string;
+  suggested_template?: string;
+  shape?: { rows: number; columns: number };
+}
+
 export interface UploadedFile {
   id: string;
   original_name: string;
   detected_type?: string;
   validation_status: string;
-  validation_errors?: string[];
+  validation_errors?: ValidationErrors;
   created_at: string;
 }

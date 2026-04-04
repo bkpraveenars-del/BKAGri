@@ -27,12 +27,11 @@ export const useAuthStore = create<AuthState>()(
       },
 
       login: async (email: string, password: string) => {
-        const response = await api.post<{ data: User }>('/auth/login', {
-          email,
-          password,
-        });
-        const user = response.data.data;
-        set({ user, isAuthenticated: true });
+        // Backend sets httpOnly cookies and returns TokenResponse (tokens, not user)
+        await api.post('/auth/login', { email, password });
+        // Fetch user profile using the cookie that was just set
+        const meRes = await api.get<User>('/users/me');
+        set({ user: meRes.data, isAuthenticated: true });
       },
 
       logout: async () => {
